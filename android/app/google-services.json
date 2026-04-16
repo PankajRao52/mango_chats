@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "158203572852",
+    "project_id": "mango-chats",
+    "storage_bucket": "mango-chats.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:158203572852:android:f8190eb8b02077a9049721",
+        "android_client_info": {
+          "package_name": "com.example.mango_chats"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "158203572852-b733glqsbs49d0oji6rtn6nl9d4mqfih.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEuB4sxBzP8tLFM5U0RYcBXEQoK8wOUKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "158203572852-b733glqsbs49d0oji6rtn6nl9d4mqfih.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:158203572852:android:3f8932d3e3ddd443049721",
+        "android_client_info": {
+          "package_name": "com.example.untitled"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "158203572852-b733glqsbs49d0oji6rtn6nl9d4mqfih.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEuB4sxBzP8tLFM5U0RYcBXEQoK8wOUKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "158203572852-b733glqsbs49d0oji6rtn6nl9d4mqfih.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
