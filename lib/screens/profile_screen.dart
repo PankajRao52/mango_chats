@@ -106,7 +106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showImageSourcePicker() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF2563EB),
+      backgroundColor: Theme.of(context).cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -159,7 +159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = user?.displayName ?? user?.email?.split('@').first ?? 'You';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Profile'),
         leading: IconButton(

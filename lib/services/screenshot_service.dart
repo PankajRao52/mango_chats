@@ -25,22 +25,24 @@ class ScreenshotService {
   }
 
   void _onScreenshotDetected() {
-    final context = _getContext?.call();
-    if (context == null || !context.mounted) return;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Screenshot Detected'),
-        content: const Text(
-          'A screenshot was taken. Please do not share private conversations outside this app.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _getContext?.call();
+      if (context == null || !context.mounted) return;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Screenshot Detected'),
+          content: const Text(
+            'A screenshot was taken. Please do not share private conversations outside this app.',
           ),
-        ],
-      ),
-    );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }

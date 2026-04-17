@@ -77,12 +77,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
     });
 
     try {
-      var status = await Permission.contacts.status;
-      if (!status.isGranted) {
-        status = await Permission.contacts.request();
-      }
+      bool permissionGranted = await FlutterContacts.requestPermission();
 
-      if (!status.isGranted) {
+      if (!permissionGranted) {
         if (mounted) {
           setState(() {
             _loading = false;
@@ -128,10 +125,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Contacts & Search'),
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -158,7 +155,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           hintText: 'Search user by Mango ID or Name...',
           hintStyle: const TextStyle(color: Colors.white54),
           filled: true,
-          fillColor: const Color(0xFF1E293B),
+          fillColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E293B) : Colors.white,
           prefixIcon: const Icon(Icons.search, color: Color(0xFF38BDF8)),
           suffixIcon: IconButton(
             icon: const Icon(Icons.arrow_forward),

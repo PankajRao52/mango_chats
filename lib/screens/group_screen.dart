@@ -86,7 +86,7 @@ class _GroupScreenState extends State<GroupScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: const Text('Groups'),
           bottom: const TabBar(

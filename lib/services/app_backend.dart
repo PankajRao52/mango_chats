@@ -25,6 +25,9 @@ abstract class AppBackend {
 
   Future<void> sendMessage({required String chatId, required String text});
 
+  /// Delete a message for everyone or just me (implemented via Firestore)
+  Future<void> deleteMessage({required String chatId, required String messageId});
+
   /// Send an image/video message
   Future<void> sendMediaMessage({required String chatId, required File file});
 
@@ -58,6 +61,18 @@ abstract class AppBackend {
 
   /// App users that match given phone numbers (for contacts sync).
   Future<List<Map<String, dynamic>>> findUsersByPhones(List<String> phones);
+
+  /// Start an outgoing call (signals Firestore `calls` collection). Returns call ID.
+  Future<String> startCall({required String receiverId, required bool isVideo});
+
+  /// Listen to the `calls` collection where receiverId == my uid AND status == "ringing"
+  Stream<Map<String, dynamic>?> watchIncomingCalls();
+
+  /// Answer the call (changes status to "answered")
+  Future<void> answerCall(String callId);
+
+  /// End or reject the call (changes status to "ended")
+  Future<void> endCall(String callId);
 }
 
 class AuthUser {

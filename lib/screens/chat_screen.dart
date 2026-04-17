@@ -1,8 +1,8 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-
 import '../models/models.dart';
 import '../services/app_backend.dart';
 import '../screens/admin_screen.dart';
@@ -16,6 +16,7 @@ import '../widgets/message_input.dart';
 import '../widgets/user_profile_menu.dart';
 import '../widgets/avatar_widget.dart';
 import '../screens/call_screen.dart';
+import '../screens/incoming_call_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final AppBackend backend;
@@ -33,6 +34,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _userPhotoUrl;
   bool _isAdmin = false;
   int _unreadNotificationCount = 0;
+  StreamSubscription? _incomingCallSub;
 
   @override
   void initState() {
@@ -43,6 +45,23 @@ class _ChatScreenState extends State<ChatScreen> {
 
     // Listen to in-app foreground messages
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
+
+    // Listen for incoming calls dynamically
+    _incomingCallSub = widget.backend.watchIncomingCalls().listen((callData) {
+      if (callData != null && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => IncomingCallScreen(
+              backend: widget.backend,
+              callId: callData['callId'],
+              callerName: callData['callerName'] ?? 'Someone',
+              isVideoCall: callData['callType'] == 'video',
+            ),
+          ),
+        );
+      }
+    });
   }
 
   void _handleForegroundMessage(RemoteMessage message) {
@@ -132,6 +151,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     messageController.dispose();
+    _incomingCallSub?.cancel();
     super.dispose();
   }
 
@@ -363,19 +383,27 @@ class _ChatScreenState extends State<ChatScreen> {
           });
         }
 
-        return Scaffold(
-          backgroundColor: const Color(0xFF0F172A),
-          floatingActionButton: _showChatListOnNarrow
-              ? FloatingActionButton(
-                  onPressed: _openContactsScreen,
-                  backgroundColor: const Color(0xFF2563EB),
-                  child: const Icon(
-                    Icons.chat_bubble,
-                    color: Color(0xFFFFFFFF),
-                  ),
-                )
-              : null,
-          body: LayoutBuilder(
+        return PopScope(
+          canPop: _showChatListOnNarrow || MediaQuery.sizeOf(context).width >= 820,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (!_showChatListOnNarrow && MediaQuery.sizeOf(context).width < 820) {
+              setState(() => _showChatListOnNarrow = true);
+            }
+          },
+          child: Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            floatingActionButton: _showChatListOnNarrow
+                ? FloatingActionButton(
+                    onPressed: _openContactsScreen,
+                    backgroundColor: const Color(0xFF2563EB),
+                    child: const Icon(
+                      Icons.chat_bubble,
+                      color: Color(0xFFFFFFFF),
+                    ),
+                  )
+                : null,
+            body: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final isNarrow = width < 820;
@@ -442,10 +470,11 @@ class _ChatScreenState extends State<ChatScreen> {
               );
             },
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 }
 
 class _Sidebar extends StatelessWidget {
@@ -474,13 +503,13 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFF0F172A),
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Column(
         children: [
           // Custom AppBar-like header
           Container(
             padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
-            decoration: const BoxDecoration(color: Color(0xFF0F172A)),
+            decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -519,7 +548,7 @@ class _Sidebar extends StatelessWidget {
                 hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
                 prefixIcon: const Icon(Icons.search, color: Color(0xFF94A3B8)),
                 filled: true,
-                fillColor: const Color(0xFF1E293B),
+                fillColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E293B) : Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                   borderSide: BorderSide.none,
@@ -530,10 +559,9 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // Chat List
           Expanded(
             child: Container(
-              decoration: const BoxDecoration(color: Color(0xFF0F172A)),
+              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
               child: ListView.separated(
                 padding: const EdgeInsets.only(
                   top: 8,
@@ -597,7 +625,7 @@ class _Conversation extends StatelessWidget {
         ),
         Expanded(
           child: Container(
-            color: const Color(0xFF0F172A),
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: StreamBuilder<List<ChatMessage>>(
               stream: messagesStream,
               builder: (context, snapshot) {
@@ -622,7 +650,54 @@ class _Conversation extends StatelessWidget {
                   itemCount: viewMessages.length,
                   itemBuilder: (context, index) {
                     final message = viewMessages[index];
-                    return MessageBubble(message: message);
+                    return GestureDetector(
+                      onLongPress: () {
+                        showModalBottomSheet(
+                          context: context,
+                          backgroundColor: Theme.of(context).cardColor,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                          ),
+                          builder: (ctx) => SafeArea(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  margin: const EdgeInsets.only(top: 10, bottom: 8),
+                                  width: 36,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white24,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                                ListTile(
+                                  leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                  title: const Text('Delete for Me', style: TextStyle(color: Colors.redAccent)),
+                                  onTap: () async {
+                                    Navigator.pop(ctx);
+                                    try {
+                                      await backend.deleteMessage(
+                                        chatId: chat.id,
+                                        messageId: message.id,
+                                      );
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text('Failed to delete: $e')),
+                                        );
+                                      }
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      child: MessageBubble(message: message),
+                    );
                   },
                 );
               },
@@ -656,9 +731,9 @@ class _ConversationHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 40, 12, 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0F172A),
-        border: Border(bottom: BorderSide(color: Color(0xFF1E293B), width: 1)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        border: const Border(bottom: BorderSide(color: Color(0xFF1E293B), width: 1)),
       ),
       child: Row(
         children: [
@@ -714,41 +789,55 @@ class _ConversationHeader extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.call_outlined),
-            onPressed: () {
-              final user = backend.currentUser();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CallScreen(
-                    callID: chat.id,
-                    userID: user?.uid ?? 'unknown',
-                    userName: user?.displayName ?? user?.email ?? 'User',
-                    isVideoCall: false,
-                  ),
-                ),
-              );
-            },
+            tooltip: 'Voice Call',
             color: Color(0xFFFFFFFF).withValues(alpha: 0.85),
-            tooltip: 'Voice call',
+            onPressed: () async {
+              try {
+                final callId = await backend.startCall(
+                  receiverId: chat.otherUser.id,
+                  isVideo: false,
+                );
+                final user = backend.currentUser();
+                if (!context.mounted) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CallScreen(
+                      callID: callId,
+                      userID: user?.uid ?? 'unknown',
+                      userName: user?.displayName ?? user?.email ?? 'User',
+                      isVideoCall: false,
+                    ),
+                  ),
+                );
+              } catch (_) {}
+            },
           ),
           IconButton(
             icon: const Icon(Icons.videocam_outlined),
-            onPressed: () {
-              final user = backend.currentUser();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CallScreen(
-                    callID: chat.id,
-                    userID: user?.uid ?? 'unknown',
-                    userName: user?.displayName ?? user?.email ?? 'User',
-                    isVideoCall: true,
-                  ),
-                ),
-              );
-            },
+            tooltip: 'Video Call',
             color: Color(0xFFFFFFFF).withValues(alpha: 0.85),
-            tooltip: 'Video call',
+            onPressed: () async {
+              try {
+                final callId = await backend.startCall(
+                  receiverId: chat.otherUser.id,
+                  isVideo: true,
+                );
+                final user = backend.currentUser();
+                if (!context.mounted) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CallScreen(
+                      callID: callId,
+                      userID: user?.uid ?? 'unknown',
+                      userName: user?.displayName ?? user?.email ?? 'User',
+                      isVideoCall: true,
+                    ),
+                  ),
+                );
+              } catch (_) {}
+            },
           ),
           IconButton(
             icon: const Icon(Icons.more_vert),

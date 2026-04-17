@@ -92,4 +92,19 @@ class _FakeBackend implements AppBackend {
 
   @override
   Future<Map<String, dynamic>?> findUserByCode(String code) async => null;
+
+  @override
+  Future<void> deleteMessage({required String chatId, required String messageId}) async {}
+  
+  @override
+  Future<String> startCall({required String receiverId, required bool isVideo}) async => 'call_123';
+  
+  @override
+  Stream<Map<String, dynamic>?> watchIncomingCalls() => const Stream<Map<String, dynamic>?>.empty();
+  
+  @override
+  Future<void> answerCall(String callId) async {}
+  
+  @override
+  Future<void> endCall(String callId) async {}
 }

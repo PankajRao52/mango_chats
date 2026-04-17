@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
 
 import 'screens/chat_screen.dart';
 import 'screens/login_screen.dart';
@@ -139,9 +140,20 @@ class _ChatAppWidgetState extends State<ChatAppWidget> {
                     final user = snapshot.data;
                     if (user == null) {
                       _screenshotService.stopListening();
+                      ZegoUIKitPrebuiltCallInvitationService().uninit();
                       return LoginScreen(backend: widget.backend);
                     }
                     _screenshotService.startListening();
+                    
+                    // Init Zego call invitations
+                    ZegoUIKitPrebuiltCallInvitationService().init(
+                      appID: 123456789, // Replace with real appID in production
+                      appSign: "1" * 64, // Replace with real appSign in production
+                      userID: user.uid,
+                      userName: user.displayName ?? user.email ?? 'User',
+                      plugins: [],
+                    );
+
                     return ChatScreen(backend: widget.backend);
                   },
                 ),

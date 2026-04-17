@@ -110,7 +110,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final tabs = [_buildDashboardTab(), _buildUsersTab(), _buildReportsTab()];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(
           'Mango Admin Portal',

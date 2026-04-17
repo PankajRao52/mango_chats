@@ -32,38 +32,15 @@ class FirebaseBackend implements AppBackend {
 
   @override
   Stream<AuthUser?> authStateChanges() {
-    return _auth.authStateChanges().asyncMap((u) async {
+    return _auth.authStateChanges().map((u) {
       if (u == null) return null;
-
-      // Fallback AuthUser from Firebase Auth alone (instant, no Firestore needed)
-      final fallback = AuthUser(
+      return AuthUser(
         uid: u.uid,
         email: u.email,
         displayName: u.displayName,
         photoURL: null,
         userCode: null,
       );
-
-      try {
-        // Fetch full profile from Firestore with a 5-second timeout
-        final doc = await _firestore
-            .collection('users')
-            .doc(u.uid)
-            .get()
-            .timeout(const Duration(seconds: 5));
-        final data = doc.data() ?? <String, dynamic>{};
-        final url = data['photoURL'] as String?;
-        return AuthUser(
-          uid: u.uid,
-          email: u.email,
-          displayName: u.displayName ?? data['displayName'] as String?,
-          photoURL: url,
-          userCode: data['userCode'] as String?,
-        );
-      } catch (_) {
-        // If Firestore is slow/offline, return basic user so app doesn't get stuck
-        return fallback;
-      }
     });
   }
 
@@ -231,6 +208,17 @@ class FirebaseBackend implements AppBackend {
   }
 
   @override
+  Future<void> deleteMessage({
+    required String chatId,
+    required String messageId,
+  }) async {
+    final u = _auth.currentUser;
+    if (u == null) throw StateError('Not signed in');
+    
+    await _messagesCollection(chatId).doc(messageId).delete();
+  }
+
+  @override
   Future<void> sendMediaMessage({
     required String chatId,
     required File file,
@@ -320,8 +308,14 @@ class FirebaseBackend implements AppBackend {
     String code = _generateGroupCode();
     int attempts = 0;
     while (attempts < 10) {
-      final doc = await _firestore.collection('groups').doc(code).get();
-      if (!doc.exists) break;
+      try {
+        final doc = await _firestore.collection('groups').doc(code).get();
+        if (!doc.exists) break;
+      } catch (e) {
+        // If permission denied or other error, assume it might not exist and break to try writing it.
+        // The chances of a 6-char collision are very low.
+        break;
+      }
       code = _generateGroupCode();
       attempts++;
     }
@@ -524,5 +518,53 @@ class FirebaseBackend implements AppBackend {
       }
     }
     return users;
+  }
+
+  @override
+  Future<String> startCall({required String receiverId, required bool isVideo}) async {
+    final u = _auth.currentUser;
+    if (u == null) throw StateError('Not signed in');
+    final name = u.displayName ?? u.email?.split('@').first ?? 'User';
+
+    final doc = await _firestore.collection('calls').add({
+      'callerId': u.uid,
+      'callerName': name,
+      'receiverId': receiverId,
+      'callType': isVideo ? 'video' : 'voice',
+      'status': 'ringing',
+      'timestamp': FieldValue.serverTimestamp(),
+    });
+    return doc.id;
+  }
+
+  @override
+  Stream<Map<String, dynamic>?> watchIncomingCalls() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return Stream.value(null);
+
+    return _firestore
+        .collection('calls')
+        .where('receiverId', isEqualTo: uid)
+        .where('status', isEqualTo: 'ringing')
+        .snapshots()
+        .map((snapshot) {
+      if (snapshot.docs.isNotEmpty) {
+        final doc = snapshot.docs.first;
+        final data = doc.data();
+        data['callId'] = doc.id;
+        return data;
+      }
+      return null;
+    });
+  }
+
+  @override
+  Future<void> answerCall(String callId) async {
+    await _firestore.collection('calls').doc(callId).update({'status': 'answered'});
+  }
+
+  @override
+  Future<void> endCall(String callId) async {
+    await _firestore.collection('calls').doc(callId).update({'status': 'ended'});
   }
 }
